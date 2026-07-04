@@ -945,9 +945,13 @@ def run_conversation(
         # the OpenAI SDK. Sanitizing here prevents the 3-retry cycle.
         _sanitize_messages_surrogates(api_messages)
 
-        # Calculate approximate request size for logging
-        total_chars = sum(len(str(msg)) for msg in api_messages)
+        # Calculate approximate request size for logging. Derived from the
+        # image-aware token estimate rather than str()-ing raw messages,
+        # which would materialize embedded base64 blobs (images/audio) in
+        # full and can exhaust memory on large attachments or long
+        # histories (see MemoryError in tui_gateway_crash.log, 2026-07-01).
         approx_tokens = estimate_messages_tokens_rough(api_messages)
+        total_chars = approx_tokens * 4
         approx_request_tokens = estimate_request_tokens_rough(
             api_messages, tools=agent.tools or None
         )
